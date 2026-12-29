@@ -1,10 +1,6 @@
 package tokenize
 
-import (
-	"fmt"
-
-	"github.com/buckhx/gobert/tokenize/vocab"
-)
+import "github.com/buckhx/gobert/tokenize/vocab"
 
 // DefaultMaxWordChars is the max length of a token for it to be tokenized, otherwise marked as unknown
 const DefaultMaxWordChars = 200
@@ -42,14 +38,17 @@ func (wp Wordpiece) Tokenize(text string) []string {
 			toks = append(toks, wp.unknownToken)
 			continue
 		}
-		for len(tok) > 0 && tok != "##" {
-			sub := wp.vocab.LongestSubstring(tok)
-			if sub == "" {
+		prefix := ""
+		for len(tok) > 0 {
+			sub := wp.vocab.LongestSubstring(prefix + tok)
+			// A continuation must match more than the synthetic prefix.
+			if len(sub) <= len(prefix) {
 				toks = append(toks, wp.unknownToken)
 				break
 			}
 			toks = append(toks, sub)
-			tok = fmt.Sprintf("##%s", tok[len(sub):])
+			tok = tok[len(sub)-len(prefix):]
+			prefix = "##"
 		}
 	}
 	return toks
